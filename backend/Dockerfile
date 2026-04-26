@@ -1,45 +1,32 @@
 FROM php:8.3-fpm
 
-WORKDIR /var/www
-
-RUN apt-get update -y && apt-get install -y \
-    git \
-    curl \
-    unzip \
-    zip \
-    libpng-dev \
-    libonig-dev \
+# Installer les extensions PHP nécessaires
+RUN apt-get update && apt-get install -y \
     libxml2-dev \
     libzip-dev \
-    libicu-dev \
-    && docker-php-ext-install \
-       pdo \
-       pdo_mysql \
-       mbstring \
-       gd \
-       xml \
-       zip \
-       intl \
-       bcmath
+    zip unzip curl git \
+    && docker-php-ext-install pdo pdo_mysql dom xml zip
 
-RUN curl -sS https://getcomposer.org/installer | php -- \
-    --install-dir=/usr/local/bin \
-    --filename=composer
+# Installer Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
+WORKDIR /var/www
+
+# Copier composer.json et composer.lock en premier
 COPY composer.json composer.lock ./
 
-RUN composer install \
-    --no-dev \
-    --prefer-dist \
-    --no-interaction \
-    --optimize-autoloader \
-    --no-scripts
+# Installer les dépendances
+RUN composer install --no-scripts --no-autoloader --ignore-platform-reqs
 
+# Copier le reste du code
 COPY . .
 
-RUN chown -R www-data:www-data storage bootstrap/cache \
- && chmod -R 775 storage bootstrap/cache
+# Finaliser l'autoloader
+RUN composer dump-autoload --optimize
+
+# Permissions
+RUN chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache \
+    && chmod -R 775 /var/www/storage /var/www/bootstrap/cache
 
 EXPOSE 9000
-
-CMD php artisan config:cache && php-fpm 
+CMD ["php-fpm"]

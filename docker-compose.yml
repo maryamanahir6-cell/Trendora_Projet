@@ -1,6 +1,6 @@
 services:
   app:
-   image: leilaboualam/projet-app:v1
+    build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: laravel_app
@@ -60,7 +60,7 @@ services:
       - laravel_net
 
   frontend:
-    image: leilaboualam/projet-frontend:v1
+    build:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: angular_app
